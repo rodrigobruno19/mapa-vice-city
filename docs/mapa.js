@@ -152,15 +152,28 @@ export class Mapa {
       c.lineWidth = Math.max(larg, (t === "rodovia" ? 1.6 : 0.9) / k);
       for (const o of visiveis(t)) c.stroke(o.p);
     }
+    this.desenharDobras(a, b);
     c.setTransform(d, 0, 0, d, 0, 0);
     this.desenharRotulos();
     this.desenharRota();
     this.desenharPinos();
   }
+  /** Vincos de mapa dobrado, presos ao mapa. Somem quando ficariam juntos demais. */
+  desenharDobras(a, b) {
+    const { ctx: c, k } = this, passo = k < 2 ? 120 : k < 8 ? 40 : 20;
+    if (passo * k < 90) return;
+    const risco = (cor, desvio) => {
+      c.fillStyle = cor;
+      for (let x = Math.ceil(a.x / passo) * passo; x <= b.x; x += passo) c.fillRect(x + desvio / k, a.y, 1.5 / k, b.y - a.y);
+      for (let y = Math.ceil(a.y / passo) * passo; y <= b.y; y += passo) c.fillRect(a.x, y + desvio / k, b.x - a.x, 1.5 / k);
+    };
+    risco("rgba(7,59,68,.13)", 0);
+    risco("rgba(255,255,255,.22)", 1.5);
+  }
   desenharRotulos() {
     const { ctx: c, cor } = this;
     if (this.k > 14) return;
-    c.font = `400 ${this.k < 1.6 ? 13 : 17}px Righteous, sans-serif`;
+    c.font = `400 ${this.k < 1.6 ? 13 : 17}px Shrikhand, sans-serif`;
     c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
     c.strokeStyle = cor.papel; c.fillStyle = cor.ink; c.lineWidth = 4;
     const usados = [];
