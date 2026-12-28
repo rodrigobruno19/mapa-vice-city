@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa Vice City</title>
+<meta name="claude:search" content="Mapa interativo em português para buscar a platina de GTA VI. A pessoa filtra pontos por categoria, marca o que já fez, acompanha os 55 troféus e as 35 metas do 100% e monta rotas de 10 paradas. Mapa de tela cheia em turquesa e areia, com painel de abas. Também chamado de checklist de platina, mapa de colecionáveis, tracker de troféus.">
+<meta name="description" content="Mapa, troféus e rotas em português para platinar GTA VI.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b4a55'/%3E%3Cpath d='M16 27s-9-8-9-14a9 9 0 0 1 18 0c0 6-9 14-9 14z' fill='%23ff6b9d'/%3E%3Ccircle cx='16' cy='13' r='3.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Righteous&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Mapa Vice City</h1>
+  <button id="placar" type="button" aria-label="Ver troféus"><b id="placar-n">0/55</b><span>troféus</span><i><u id="placar-b"></u></i></button>
+  <claude-share></claude-share>
+</header>
+
+<main>
+  <section id="area-mapa" aria-label="Mapa">
+    <canvas id="tela" tabindex="0" role="img" aria-label="Mapa de Leonida. Use as setas para mover e mais ou menos para o zoom. A busca lista os pontos em texto."></canvas>
+    <div id="topo">
+      <div id="busca">
+        <input id="q" type="search" placeholder="Buscar ponto, carta, bairro…" autocomplete="off" aria-label="Buscar no mapa">
+        <button id="abrir-filtros" type="button">Filtros</button>
+      </div>
+      <div id="resultados" hidden></div>
+      <div id="foco" hidden><span id="foco-nome"></span><button id="foco-sair" type="button">Limpar</button></div>
+      <div id="dica-mapa" hidden>Toque no mapa onde você está no jogo</div>
+    </div>
+    <div id="botoes">
+      <button id="mais" type="button" aria-label="Aproximar">+</button>
+      <button id="menos" type="button" aria-label="Afastar">−</button>
+      <button id="aqui" type="button">Estou aqui</button>
+    </div>
+    <div id="rodape-mapa">
+      <div id="parada" hidden></div>
+      <article id="cartao" hidden aria-live="polite"></article>
+    </div>
+    <p id="carregando">Carregando o mapa…</p>
+  </section>
+
+  <section id="painel">
+    <div id="p-filtros" class="aba" hidden></div>
+    <div id="p-trofeus" class="aba" hidden></div>
+    <div id="p-metas" class="aba" hidden></div>
+    <div id="p-rota" class="aba" hidden></div>
+  </section>
+</main>
+
+<nav aria-label="Seções">
+  <button type="button" data-aba="mapa">Mapa</button>
+  <button type="button" data-aba="trofeus">Troféus</button>
+  <button type="button" data-aba="metas">100%</button>
+  <button type="button" data-aba="rota">Rota</button>
+  <button type="button" data-aba="filtros">Filtros</button>
+</nav>
+<div id="aviso" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
