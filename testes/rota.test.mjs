@@ -36,3 +36,8 @@ test("dados: 55 troféus, 35 metas e referências válidas", async () => {
   assert.equal(pontos.filter((p) => p.cofre).length, 8);
   assert.equal(conta("garagens"), 8);
 });
+test("sw.js está em dia com os arquivos de docs", async () => {
+  const { gerar } = await import("../ferramentas/gerar-sw.mjs");
+  const atual = readFileSync(new URL("../docs/sw.js", import.meta.url), "utf8");
+  assert.equal(atual, gerar(), "rode: node ferramentas/gerar-sw.mjs");
+});

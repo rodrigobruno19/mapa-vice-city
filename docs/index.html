@@ -6,14 +6,17 @@
 <title>Mapa Vice City</title>
 <meta name="claude:search" content="Mapa interativo em português para buscar a platina de GTA VI. A pessoa filtra pontos por categoria, marca o que já fez, acompanha os 55 troféus e as 35 metas do 100% e monta rotas de 10 paradas. Mapa de tela cheia em turquesa e areia, com painel de abas. Também chamado de checklist de platina, mapa de colecionáveis, tracker de troféus.">
 <meta name="description" content="Mapa, troféus e rotas em português para platinar GTA VI.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b4a55'/%3E%3Cpath d='M16 27s-9-8-9-14a9 9 0 0 1 18 0c0 6-9 14-9 14z' fill='%23ff6b9d'/%3E%3Ccircle cx='16' cy='13' r='3.5' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Righteous&display=swap">
+<link rel="icon" href="icones/icone-192.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="theme-color" content="#0b4a55" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#071d24" media="(prefers-color-scheme: dark)">
+<meta name="author" content="Rodrigo Bruno">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <header>
-  <h1>Mapa Vice City</h1>
+  <h1>Mapa Vice City<small class="assinatura">Criado por Rodrigo Bruno</small></h1>
   <button id="placar" type="button" aria-label="Ver troféus"><b id="placar-n">0/55</b><span>troféus</span><i><u id="placar-b"></u></i></button>
   <claude-share></claude-share>
 </header>
@@ -28,6 +31,8 @@
       </div>
       <div id="resultados" hidden></div>
       <div id="foco" hidden><span id="foco-nome"></span><button id="foco-sair" type="button">Limpar</button></div>
+      <div id="atualizar" class="faixa" hidden><span>Há uma versão nova do app.</span><button id="atualizar-sim" type="button" class="forte">Atualizar</button></div>
+      <div id="convite" class="faixa" hidden><span>Funciona sem internet.</span><button id="convite-sim" type="button" class="forte">Instalar</button><button id="convite-nao" type="button" aria-label="Dispensar">✕</button></div>
       <div id="dica-mapa" hidden>Toque no mapa onde você está no jogo</div>
     </div>
     <div id="botoes">

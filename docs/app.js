@@ -1,6 +1,7 @@
 import { CAMADAS, BAIRROS } from "./camadas.js";
 import * as est from "./estado.js";
 import { Mapa } from "./mapa.js";
+import * as inst from "./instalar.js";
 import { montarRota, direcao } from "./rota.js";
 
 const $ = (id) => document.getElementById(id);
@@ -216,21 +217,32 @@ $("p-trofeus").onclick = (e) => {
 
 /* ---------- 100% ---------- */
 const PESOS = { "História": "50%", "Tarefas": "27%", "Exploração e atividades": "20%", "Descoberta": "3%" };
+function blocoInstalar() {
+  if (globalThis.claude) return "";
+  const texto = {
+    instalado: "O app já está instalado neste aparelho e funciona sem internet.",
+    pronto: "Abre pela tela inicial, em tela cheia, e funciona sem internet.",
+    iphone: "No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. Faça isso antes de marcar seu progresso, porque o app instalado começa do zero. Se já marcou, copie seu código abaixo e cole no app.",
+    manual: "No menu do navegador, escolha “Instalar app” ou “Adicionar à tela inicial”.",
+  }[inst.situacao()];
+  return `<h3>Instalar o app</h3><p>${texto}</p>` + (inst.situacao() === "pronto" ? `<button type="button" class="forte" data-b="instalar">Instalar</button>` : "");
+}
 function desenharMetas() {
   const prontas = metas.filter((m) => contar(m) >= m.alvo).length;
   $("p-metas").innerHTML = `<h2>${prontas} de ${metas.length} metas do 100%</h2>
     <p>Pontos marcados no mapa já entram na conta. Use + e − para igualar ao menu do jogo, que é quem manda.</p>` +
     Object.keys(PESOS).map((s) => `<h3>${esc(s)}<small>vale ${PESOS[s]}</small></h3>` + metas.filter((m) => m.s === s).map((m) =>
       `<div class="meta"><div><b>${contar(m) >= m.alvo ? "✓ " : ""}${esc(m.n)}</b>${m.total ? `<small>${m.total === m.alvo ? "todos" : `existem ${m.total}`}</small>` : ""}</div>${contador(m)}${verNoMapa(m)}</div>`).join("")).join("") +
-    `<h3>Seu progresso</h3><p>Salvo ${esc(est.ondeSalva)}. Para levar a outro lugar, copie o código e cole lá.</p>
+    blocoInstalar() + `<h3>Seu progresso</h3><p>Salvo ${esc(est.ondeSalva)}. Para levar a outro lugar, copie o código e cole lá.</p>
     <textarea id="codigo" aria-label="Código do progresso" placeholder="Cole aqui um código para trazer o progresso"></textarea>
     <div class="linha"><button type="button" data-b="copiar">Copiar meu código</button><button type="button" data-b="trazer">Trazer do código</button></div>
-    <p class="creditos">Dados do mapa: <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> (fbritoferreira e colaboradores), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com cortes, simplificação e ajustes de texto. Nomes dos troféus e pesos do 100%: <a href="https://vicetrip.com.br/guia">Vice Trip</a>. Requisitos conferidos em <a href="https://www.powerpyx.com/gta-6-100-completion-checklist-guide/">PowerPyx</a>, <a href="https://openleonida.com/guides/gta-vi-easiest-trophies-platinum/">Open Leonida</a> e <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-trophy-achievement-list/">GamesRadar</a>. Ícones: Lucide (ISC). Projeto de fã, sem vínculo com a Rockstar Games ou a Take-Two.</p>`;
+    <h3>Sobre</h3><p>Criado por Rodrigo Bruno. Gratuito e sem cadastro.</p><p class="creditos">Dados do mapa: <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> (fbritoferreira e colaboradores), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com cortes, simplificação e ajustes de texto. Nomes dos troféus e pesos do 100%: <a href="https://vicetrip.com.br/guia">Vice Trip</a>. Requisitos conferidos em <a href="https://www.powerpyx.com/gta-6-100-completion-checklist-guide/">PowerPyx</a>, <a href="https://openleonida.com/guides/gta-vi-easiest-trophies-platinum/">Open Leonida</a> e <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-trophy-achievement-list/">GamesRadar</a>. Ícones do mapa: Lucide (ISC). Fontes: Outfit e Righteous (OFL). Projeto de fã, sem vínculo com a Rockstar Games ou a Take-Two.</p>`;
 }
 $("p-metas").onclick = async (e) => {
   if (cliqueContador(e, metas)) return;
   const { ver, b } = e.target.closest("button")?.dataset ?? {};
   if (ver) { const o = metas.find((x) => x.id === ver); focar(o.n, pontosDe(o)); }
+  if (b === "instalar") inst.instalar();
   if (b === "copiar") {
     $("codigo").value = est.exportar();
     try { await navigator.clipboard.writeText($("codigo").value); avisar("Código copiado."); }
@@ -337,6 +349,7 @@ function desenhar() {
 }
 
 const ler = async (f) => { const r = await fetch("dados/" + f); if (!r.ok) throw new Error(f); return r.json(); };
+inst.preparar(() => desenhar());
 mapa = new Mapa($("tela"), { aoTocar, bairros: BAIRROS });
 try {
   let ics;
