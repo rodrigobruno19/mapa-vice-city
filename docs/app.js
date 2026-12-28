@@ -2,6 +2,7 @@ import { CAMADAS, BAIRROS } from "./camadas.js";
 import * as est from "./estado.js";
 import { Mapa } from "./mapa.js";
 import * as inst from "./instalar.js";
+import { carimbo, espaco, carregarDesenhos } from "./carimbos.js";
 import { montarRota, direcao } from "./rota.js";
 
 const $ = (id) => document.getElementById(id);
@@ -89,7 +90,8 @@ function desenharCartao() {
   c.hidden = !p;
   if (!p) return;
   const f = feito(p);
-  c.innerHTML = `<h2>${esc(p.n)}</h2><small>${esc(camada[p.c].n)}${p.z ? " · " + esc(p.z) : ""}${p.ue ? " · Ultimate Edition" : ""}</small>
+  c.innerHTML = `<div class="tarja" style="background:${camada[p.c].cor}"><svg viewBox="0 0 24 24" aria-hidden="true">${icones[p.c] ?? ""}</svg>${esc(camada[p.c].n)}</div>
+    <h2>${esc(p.n)}</h2><small>${[p.z, p.ue && "Ultimate Edition"].filter(Boolean).map(esc).join(" · ")}</small>
     ${p.d ? `<p>${esc(p.d)}</p>` : ""}
     <div class="acoes"><button type="button" class="forte" data-a="marcar">${f ? "Desmarcar" : "Marcar como feito"}</button>
     <button type="button" data-a="proximo">Próximo mais perto</button><button type="button" data-a="fechar">Fechar</button></div>`;
@@ -130,6 +132,7 @@ const larga = matchMedia("(min-width:900px)");
 function abrir(aba) {
   if (aba === "mapa" && larga.matches) return;
   document.body.dataset.aba = aba;
+  recentes.clear();
   for (const b of document.querySelectorAll("nav button")) b.dataset.aba === aba ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
   for (const n of ["filtros", "trofeus", "metas", "rota"]) $("p-" + n).hidden = n !== aba;
   $("painel").scrollTop = 0;
@@ -184,32 +187,47 @@ const verNoMapa = (o) => {
 
 /* ---------- troféus ---------- */
 const abertos = new Set();
+const recentes = new Set(); // carimbados agora: ficam na lista "Faltam" até a pessoa sair dela
+let batendo = null;         // carimbo que acabou de ser batido, para animar uma vez
+function desenharCarimbos() {
+  const ordem = [...trofeus.filter((t) => temTrofeu(t.id)), ...trofeus.filter((t) => !temTrofeu(t.id))];
+  return `<div class="carimbos">${ordem.map((t) => `<button type="button" data-abrir="${t.id}" aria-label="${esc(t.n)}, ${temTrofeu(t.id) ? "conquistado" : "falta"}">${temTrofeu(t.id) ? carimbo(t) : espaco(t)}</button>`).join("")}</div>`;
+}
 function desenharTrofeus() {
   const feitos = trofeus.filter((t) => temTrofeu(t.id)).length;
-  const lista = trofeus.filter((t) => pref.trofeus === "todos" || (pref.trofeus === "feitos") === temTrofeu(t.id));
+  const lista = trofeus.filter((t) => pref.trofeus === "todos" || (pref.trofeus === "feitos" ? temTrofeu(t.id) : !temTrofeu(t.id) || recentes.has(t.id)));
+  const soCarimbos = pref.trofeus === "carimbos";
   const grupos = [...new Set(lista.map((t) => t.grupo))];
   $("p-trofeus").innerHTML = `<h2>${feitos === 55 ? "Platina conquistada" : `Faltam ${55 - feitos} troféus`}</h2>
-    <p>Marque quando o troféu aparecer no console. Os ocultos só mostram o que fazer quando você abre.</p>
-    <div class="linha">${[["faltam", "Faltam"], ["feitos", "Feitos"], ["todos", "Todos"]].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${pref.trofeus === v}">${n}</button>`).join("")}</div>` +
-    (lista.length ? "" : `<p>${pref.trofeus === "feitos" ? "Nenhum troféu marcado ainda." : "Nada por aqui."}</p>`) +
+    <p>${soCarimbos ? "Toque em um carimbo para ver o troféu." : "Saiu no console? Toque no espaço e carimbe. Os ocultos só mostram o que fazer quando você abre."}</p>
+    <div class="linha">${[["faltam", "Faltam"], ["feitos", "Feitos"], ["todos", "Todos"], ["carimbos", "Meus carimbos"]].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${pref.trofeus === v}">${n}</button>`).join("")}</div>` +
+    (soCarimbos ? desenharCarimbos() : (lista.length ? "" : `<p>${pref.trofeus === "feitos" ? "Nenhum carimbo ainda." : "Nada por aqui."}</p>`) +
     grupos.map((g) => `<h3>${esc(g)}<small>${trofeus.filter((t) => t.grupo === g && temTrofeu(t.id)).length}/${trofeus.filter((t) => t.grupo === g).length}</small></h3>` +
       lista.filter((t) => t.grupo === g).map((t) => {
         const ok = temTrofeu(t.id);
         const pronto = t.alvo && !ok && contar(t) >= t.alvo;
-        return `<div class="item${ok ? " feito" : ""}"><button type="button" class="marca" role="checkbox" aria-checked="${ok}" aria-label="${esc(t.n)}" data-t="${t.id}"></button>
+        return `<div class="item${ok ? " feito" : ""}"><button type="button" class="selo${batendo === t.id ? " bate" : ""}" role="checkbox" aria-checked="${ok}" aria-label="Carimbar: ${esc(t.n)}" data-t="${t.id}">${ok ? carimbo(t) : espaco(t)}</button>
           <details data-d="${t.id}"${abertos.has(t.id) ? " open" : ""}><summary>${esc(t.n)}<small><span class="g g-${t.g}">${t.g[0].toUpperCase() + t.g.slice(1)}</span>${t.oculto ? " · oculto, toque para ver" : " · " + esc(t.req)}</small></summary>
           <div>${t.oculto ? `<p>${esc(t.req)}</p>` : ""}${t.dica ? `<p>${esc(t.dica)}</p>` : ""}<p><small>Em inglês: ${esc(t.en)}</small></p>${verNoMapa(t)}</div></details>
-          ${t.alvo && !ok ? contador(t) : ""}${pronto ? `<small style="grid-column:2;padding-bottom:8px">Meta atingida. Confira se o troféu saiu no console.</small>` : ""}</div>`;
-      }).join("")).join("");
+          ${t.alvo && !ok ? contador(t) : ""}${pronto ? `<small class="pronto">Meta atingida. Confira se o troféu saiu no console.</small>` : ""}</div>`;
+      }).join("")).join(""));
+  batendo = null;
 }
 $("p-trofeus").addEventListener("toggle", (e) => { const d = e.target.dataset.d; if (d) e.target.open ? abertos.add(d) : abertos.delete(d); }, true);
 $("p-trofeus").onclick = (e) => {
   if (cliqueContador(e, trofeus)) return;
-  const { t, v, ver } = e.target.closest("button")?.dataset ?? {};
-  if (v) { pref.trofeus = v; guardarPref(); desenharTrofeus(); }
+  const { t, v, ver, abrir: ficha } = e.target.closest("button")?.dataset ?? {};
+  if (v) { pref.trofeus = v; recentes.clear(); guardarPref(); desenharTrofeus(); }
+  if (ficha) {
+    pref.trofeus = "todos"; guardarPref(); abertos.add(ficha); desenharTrofeus();
+    const alvo = $("p-trofeus").querySelector(`[data-t="${ficha}"]`);
+    alvo.closest(".item").scrollIntoView({ block: "center" });
+    alvo.focus({ preventScroll: true });
+  }
   if (ver) { const o = trofeus.find((x) => x.id === ver); focar(o.n, pontosDe(o)); }
   if (t) {
     const novo = temTrofeu(t) ? 0 : 1, nome = trofeus.find((x) => x.id === t).n;
+    if (novo) { batendo = t; recentes.add(t); }
     est.definir("trofeus", t, novo);
     avisar(novo ? `Troféu conquistado: ${nome}` : `Desmarcado: ${nome}`, () => est.definir("trofeus", t, 1 - novo));
   }
@@ -236,13 +254,14 @@ function desenharMetas() {
     blocoInstalar() + `<h3>Seu progresso</h3><p>Salvo ${esc(est.ondeSalva)}. Para levar a outro lugar, copie o código e cole lá.</p>
     <textarea id="codigo" aria-label="Código do progresso" placeholder="Cole aqui um código para trazer o progresso"></textarea>
     <div class="linha"><button type="button" data-b="copiar">Copiar meu código</button><button type="button" data-b="trazer">Trazer do código</button></div>
-    <h3>Sobre</h3><p>Criado por Rodrigo Bruno. Gratuito e sem cadastro.</p><p class="creditos">Dados do mapa: <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> (fbritoferreira e colaboradores), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com cortes, simplificação e ajustes de texto. Nomes dos troféus e pesos do 100%: <a href="https://vicetrip.com.br/guia">Vice Trip</a>. Requisitos conferidos em <a href="https://www.powerpyx.com/gta-6-100-completion-checklist-guide/">PowerPyx</a>, <a href="https://openleonida.com/guides/gta-vi-easiest-trophies-platinum/">Open Leonida</a> e <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-trophy-achievement-list/">GamesRadar</a>. Ícones do mapa: Lucide (ISC). Fontes: Outfit e Righteous (OFL). Projeto de fã, sem vínculo com a Rockstar Games ou a Take-Two.</p>`;
+    <h3>Sobre</h3><p>Criado por Rodrigo Bruno. Gratuito e sem cadastro.</p><button type="button" data-b="capa">Ver a capa</button><p class="creditos">Dados do mapa: <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> (fbritoferreira e colaboradores), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com cortes, simplificação e ajustes de texto. Nomes dos troféus e pesos do 100%: <a href="https://vicetrip.com.br/guia">Vice Trip</a>. Requisitos conferidos em <a href="https://www.powerpyx.com/gta-6-100-completion-checklist-guide/">PowerPyx</a>, <a href="https://openleonida.com/guides/gta-vi-easiest-trophies-platinum/">Open Leonida</a> e <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-trophy-achievement-list/">GamesRadar</a>. Ícones do mapa e dos carimbos: Lucide (ISC). Fontes: Outfit e Shrikhand (OFL). Projeto de fã, sem vínculo com a Rockstar Games ou a Take-Two.</p>`;
 }
 $("p-metas").onclick = async (e) => {
   if (cliqueContador(e, metas)) return;
   const { ver, b } = e.target.closest("button")?.dataset ?? {};
   if (ver) { const o = metas.find((x) => x.id === ver); focar(o.n, pontosDe(o)); }
   if (b === "instalar") inst.instalar();
+  if (b === "capa") $("capa").showModal();
   if (b === "copiar") {
     $("codigo").value = est.exportar();
     try { await navigator.clipboard.writeText($("codigo").value); avisar("Código copiado."); }
@@ -331,6 +350,15 @@ function aoTocar(p, lugar) {
   desenharParada();
 }
 
+/* ---------- capa ---------- */
+// Aparece na primeira abertura em cada aparelho. Depois fica em 100% → Sobre.
+const CAPA = "mapa-vice-city:capa";
+$("capa-abrir").onclick = () => $("capa").close();
+$("capa").onclose = () => { try { localStorage.setItem(CAPA, "1"); } catch { /* aparece de novo na próxima vez */ } };
+let viuCapa = false;
+try { viuCapa = !!localStorage.getItem(CAPA); } catch { /* mostra a capa */ }
+if (!viuCapa) $("capa").showModal();
+
 /* ---------- tudo junto ---------- */
 function desenhar() {
   if (!pontos.length) return;
@@ -352,8 +380,9 @@ const ler = async (f) => { const r = await fetch("dados/" + f); if (!r.ok) throw
 inst.preparar(() => desenhar());
 mapa = new Mapa($("tela"), { aoTocar, bairros: BAIRROS });
 try {
-  let ics;
-  [pontos, trofeus, metas, ics] = await Promise.all(["pontos.json", "trofeus.json", "metas.json", "icones.json"].map(ler));
+  let ics, desenhos;
+  [pontos, trofeus, metas, ics, desenhos] = await Promise.all(["pontos.json", "trofeus.json", "metas.json", "icones.json", "carimbos.json"].map(ler));
+  carregarDesenhos(desenhos);
   for (const p of pontos) { p.cor = camada[p.c].cor; p.indice = plano(`${p.n} ${p.d ?? ""} ${p.z ?? ""} ${camada[p.c].n}`); }
   porId = new Map(pontos.map((p) => [p.id, p]));
   for (const { c, s } of ics) { icones[c] = s; mapa.figura(c, s); }

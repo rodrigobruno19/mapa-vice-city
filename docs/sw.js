@@ -1,10 +1,13 @@
 // Gerado por ferramentas/gerar-sw.mjs a partir de ferramentas/sw-modelo.js. Não edite docs/sw.js à mão.
-const VERSAO = "0902f515571e";
+const VERSAO = "3dcd13c16001";
 const CACHE = "mapa-vice-city-" + VERSAO;
 const ARQUIVOS = [
   "./",
   "app.js",
   "camadas.js",
+  "capa.svg",
+  "carimbos.js",
+  "dados/carimbos.json",
   "dados/icones.json",
   "dados/mapa.json",
   "dados/metas.json",
@@ -13,7 +16,7 @@ const ARQUIVOS = [
   "estado.js",
   "estilo.css",
   "fontes/outfit.woff2",
-  "fontes/righteous.woff2",
+  "fontes/shrikhand.woff2",
   "icones/icone-180.png",
   "icones/icone-192.png",
   "icones/icone-512.png",
