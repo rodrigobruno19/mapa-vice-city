@@ -11,7 +11,7 @@ App em português para rodar por Leonida e platinar o GTA VI. Abre no celular, a
 
 ## Instalar
 
-Abra **https://rodrigobruno19.github.io/mapa-vice-city/** (depois que o GitHub Pages estiver ativo):
+Abra **https://rodrigobruno19.github.io/mapa-vice-city/**:
 
 - **Android:** no Chrome, toque em **Instalar** no aviso do mapa, ou em ⋮ → **Adicionar à tela inicial**.
 - **iPhone:** no Safari, **Compartilhar → Adicionar à Tela de Início**.
