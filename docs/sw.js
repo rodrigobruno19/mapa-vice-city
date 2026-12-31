@@ -1,5 +1,5 @@
 // Gerado por ferramentas/gerar-sw.mjs a partir de ferramentas/sw-modelo.js. Não edite docs/sw.js à mão.
-const VERSAO = "cb745787d100";
+const VERSAO = "99646d992b7d";
 const CACHE = "mapa-vice-city-" + VERSAO;
 const ARQUIVOS = [
   "./",

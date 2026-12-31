@@ -225,9 +225,9 @@ export class Mapa {
       for (const o of visiveis(t)) { c.lineWidth = Math.max(o.w + extra, minimo / k); c.stroke(forma(o, t)); }
     };
     for (const [t, zoom, minimo] of VIAS) if (k >= zoom && t !== "rodovia") tracar(t, cor[t] ?? cor.rua, minimo, 0);
-    // A rodovia é uma via clara com a pista dourada no meio, como no jogo.
-    if (k >= 3) tracar("rodovia", cor.rua, 0, 0.16);
-    tracar("rodovia", cor.rodovia, 0.8, -0.02);
+    // De longe a rodovia é um fio dourado, como no jogo. De perto é uma via como as outras, sem linha por cima.
+    if (k < 3) tracar("rodovia", cor.rodovia, 0.8, 0);
+    else tracar("rodovia", cor.rua, 0.9, 0.12);
     this.fundo = { tela, x: this.x, y: this.y, k };
   }
   desenharRotulos() {
