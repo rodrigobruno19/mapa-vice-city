@@ -1,7 +1,30 @@
 // Mapa vetorial em canvas. Coordenadas: 0 a 1024 nos dois eixos.
 const LADO = 64;
-const VIAS = { estrada: [0.22, 3.2], rua: [0.3, 2.4], avenida: [0.55, 0], rodovia: [0.8, 0] };
+// Ordem de desenho das vias: [tipo, zoom mínimo, largura mínima na tela em px]. A largura real vem dos dados.
+const VIAS = [["trilho", 3, 0.6], ["estrada", 2.6, 0.5], ["rua", 2, 0.45], ["avenida", 0, 0.7], ["rodovia", 0, 0.8]];
+const ABERTAS = new Set(VIAS.map(([t]) => t));
+const ESCALA = 40;       // mapa.json guarda 1/40 de unidade
+const MARGEM = 0.25;     // sobra em volta da tela na imagem de fundo
+const PAUSA = 130;       // ms parado até redesenhar o fundo com nitidez total
+const PERTO = 6;         // a partir deste zoom, contornos com cantos arredondados
+const CANTO = 0.35;      // quanto do canto é arredondado, em unidades do mapa
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/** Traça um anel ou linha arredondando os cantos, sem mexer nos trechos retos. */
+function arredondar(p, pts, fechado) {
+  const n = pts.length;
+  const rumo = (a, b) => {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, f = Math.min(0.5, CANTO / d);
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  };
+  if (!fechado) p.moveTo(...pts[0]);
+  for (let i = fechado ? 0 : 1; i < (fechado ? n : n - 1); i++) {
+    const v = pts[i], e = rumo(v, pts[(i - 1 + n) % n]), s = rumo(v, pts[(i + 1) % n]);
+    i || !fechado ? p.lineTo(...e) : p.moveTo(...e);
+    p.quadraticCurveTo(...v, ...s);
+  }
+  fechado ? p.closePath() : p.lineTo(...pts[n - 1]);
+}
 
 export class Mapa {
   constructor(tela, { aoTocar, bairros }) {
@@ -23,32 +46,38 @@ export class Mapa {
   lerCores() {
     const el = document.createElement("i");
     document.body.append(el);
-    for (const n of ["mar", "raso", "terra", "urbano", "parque", "areia", "pista", "rua", "rodovia", "ink", "papel", "rosa", "sobre-rosa"]) {
+    for (const n of ["mar", "raso", "terra", "urbano", "parque", "areia", "pista", "predio", "trilho", "margem", "rua", "rodovia", "nome", "halo", "papel", "rosa"]) {
       el.style.color = `var(--${n})`;
       this.cor[n] = getComputedStyle(el).color;
     }
     el.remove();
+    this.fundo = null;
     this.pedir();
   }
   carregar(formas) {
-    for (const { t, r } of formas) {
-      const p = new Path2D();
+    for (const { t, w, r } of formas) {
+      const p = new Path2D(), linhas = [];
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (const anel of r) {
         let x = 0, y = 0;
+        const pts = [];
         for (let i = 0; i < anel.length; i += 2) {
           x += anel[i]; y += anel[i + 1];
-          const a = x / 10, b = y / 10;
+          const a = x / ESCALA, b = y / ESCALA;
           i ? p.lineTo(a, b) : p.moveTo(a, b);
+          pts.push([a, b]);
           if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < y0) y0 = b; if (b > y1) y1 = b;
         }
-        if (!(t in VIAS)) p.closePath();
+        if (!ABERTAS.has(t)) p.closePath();
+        linhas.push(pts);
       }
-      const chave = ((x0 + x1) / 2 / LADO | 0) + "," + ((y0 + y1) / 2 / LADO | 0);
-      const b = ((this.blocos[t] ??= {})[chave] ??= { p: new Path2D(), x0, y0, x1, y1 });
+      const chave = (w ?? 0) + ":" + ((x0 + x1) / 2 / LADO | 0) + "," + ((y0 + y1) / 2 / LADO | 0);
+      const b = ((this.blocos[t] ??= {})[chave] ??= { p: new Path2D(), linhas: [], w, x0, y0, x1, y1 });
       b.p.addPath(p);
+      b.linhas.push(...linhas);
       b.x0 = Math.min(b.x0, x0); b.y0 = Math.min(b.y0, y0); b.x1 = Math.max(b.x1, x1); b.y1 = Math.max(b.y1, y1);
     }
+    this.fundo = null;
     this.pedir();
   }
   figura(c, miolo) {
@@ -59,8 +88,8 @@ export class Mapa {
   ajustar() {
     const { clientWidth: w, clientHeight: h } = this.tela;
     if (!w || !h) return;
-    const d = Math.min(devicePixelRatio || 1, 2);
-    this.w = w; this.h = h; this.d = d;
+    const d = Math.min(devicePixelRatio || 1, 3);
+    this.w = w; this.h = h; this.d = d; this.fundo = null;
     this.tela.width = w * d; this.tela.height = h * d;
     this.desenhar();
   }
@@ -76,7 +105,7 @@ export class Mapa {
     const b = this.noMapa(px, py);
     this.mover(a.x - b.x, a.y - b.y);
   }
-  mover(dx, dy) { this.x = limitar(this.x + dx, 180, 660); this.y = limitar(this.y + dy, 180, 820); this.pedir(); }
+  mover(dx, dy) { this.mexeu = performance.now(); this.x = limitar(this.x + dx, 180, 660); this.y = limitar(this.y + dy, 180, 820); this.pedir(); }
   irPara(p, k = Math.max(this.k, 9)) { this.k = k; this.x = p.x; this.y = p.y; this.mover(0, 0); }
   enquadrar(pts) {
     if (!pts.length) return;
@@ -134,48 +163,79 @@ export class Mapa {
   }
   desenhar() {
     if (!this.w) return;
-    const { ctx: c, k, d, cor } = this;
+    const { ctx: c, d } = this;
+    const f = this.fundo, parado = performance.now() - (this.mexeu ?? 0) > PAUSA;
+    const igual = f && f.x === this.x && f.y === this.y && f.k === this.k;
+    if (!igual && (parado || !this.fundoServe())) this.pintarFundo();
+    else if (!igual) {
+      clearTimeout(this.depois);
+      this.depois = setTimeout(() => this.pedir(), PAUSA + 10);
+    }
+    const g = this.fundo, z = this.k / g.k;
+    const larg = g.tela.width * z, alt = g.tela.height * z;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = cor.mar;
+    c.fillStyle = this.cor.mar;
     c.fillRect(0, 0, this.tela.width, this.tela.height);
-    c.setTransform(k * d, 0, 0, k * d, (this.w / 2 - this.x * k) * d, (this.h / 2 - this.y * k) * d);
-    const a = this.noMapa(0, 0), b = this.noMapa(this.w, this.h);
-    const visiveis = (t) => Object.values(this.blocos[t] ?? {}).filter((o) => o.x1 >= a.x && o.x0 <= b.x && o.y1 >= a.y && o.y0 <= b.y);
-    for (const t of ["raso", "terra", "urbano", "parque", "areia", "pista"]) {
-      c.fillStyle = cor[t];
-      for (const o of visiveis(t)) c.fill(o.p, "evenodd");
-    }
-    c.lineJoin = c.lineCap = "round";
-    for (const [t, [larg, minimo]] of Object.entries(VIAS)) {
-      if (k < minimo) continue;
-      c.strokeStyle = t === "rodovia" ? cor.rodovia : cor.rua;
-      c.lineWidth = Math.max(larg, (t === "rodovia" ? 1.6 : 0.9) / k);
-      for (const o of visiveis(t)) c.stroke(o.p);
-    }
-    this.desenharDobras(a, b);
+    c.drawImage(g.tela, (this.w / 2 + (g.x - this.x) * this.k) * d - larg / 2, (this.h / 2 + (g.y - this.y) * this.k) * d - alt / 2, larg, alt);
     c.setTransform(d, 0, 0, d, 0, 0);
     this.desenharRotulos();
     this.desenharRota();
     this.desenharPinos();
   }
-  /** Vincos de mapa dobrado, presos ao mapa. Somem quando ficariam juntos demais. */
-  desenharDobras(a, b) {
-    const { ctx: c, k } = this, passo = k < 2 ? 120 : k < 8 ? 40 : 20;
-    if (passo * k < 90) return;
-    const risco = (cor, desvio) => {
-      c.fillStyle = cor;
-      for (let x = Math.ceil(a.x / passo) * passo; x <= b.x; x += passo) c.fillRect(x + desvio / k, a.y, 1.5 / k, b.y - a.y);
-      for (let y = Math.ceil(a.y / passo) * passo; y <= b.y; y += passo) c.fillRect(a.x, y + desvio / k, b.x - a.x, 1.5 / k);
+  /** Durante o gesto, o fundo pronto é só deslocado e esticado, enquanto cobrir a tela sem borrar demais. */
+  fundoServe() {
+    const f = this.fundo;
+    if (!f) return false;
+    const z = this.k / f.k, sobra = 1 + 2 * MARGEM;
+    if (z < 0.7 || z > 2) return false;
+    return Math.abs(f.x - this.x) * this.k <= (this.w * sobra * z - this.w) / 2 && Math.abs(f.y - this.y) * this.k <= (this.h * sobra * z - this.h) / 2;
+  }
+  pintarFundo() {
+    const { k, d, cor } = this;
+    const tela = this.telaFundo ??= document.createElement("canvas");
+    // Mesma paridade da tela, para o centro cair no mesmo pixel e nada borrar parado.
+    const lado = (v) => { const s = Math.round(v * MARGEM) * 2 + v; return s; };
+    const L = lado(this.tela.width), A = lado(this.tela.height);
+    if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
+    const c = tela.getContext("2d", { alpha: false });
+    const mw = L / d / 2 / k, mh = A / d / 2 / k;
+    const x0 = this.x - mw, x1 = this.x + mw, y0 = this.y - mh, y1 = this.y + mh;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = cor.mar;
+    c.fillRect(0, 0, L, A);
+    c.setTransform(k * d, 0, 0, k * d, L / 2 - this.x * k * d, A / 2 - this.y * k * d);
+    const visiveis = (t) => Object.values(this.blocos[t] ?? {}).filter((o) => o.x1 >= x0 && o.x0 <= x1 && o.y1 >= y0 && o.y0 <= y1);
+    const perto = k >= PERTO;
+    const forma = (o, t) => {
+      if (!perto || t === "predio" || t === "pista") return o.p;
+      if (!o.suave) { o.suave = new Path2D(); for (const l of o.linhas) arredondar(o.suave, l, !ABERTAS.has(t)); }
+      return o.suave;
     };
-    risco("rgba(7,59,68,.13)", 0);
-    risco("rgba(255,255,255,.22)", 1.5);
+    const encher = (t) => { c.fillStyle = cor[t]; for (const o of visiveis(t)) c.fill(forma(o, t), "evenodd"); };
+    c.lineJoin = c.lineCap = "round";
+    encher("raso");
+    // Água clara encostada na praia.
+    c.strokeStyle = cor.margem;
+    c.lineWidth = Math.max(0.5, 1.5 / k);
+    for (const o of visiveis("terra")) c.stroke(forma(o, "terra"));
+    for (const t of ["terra", "urbano", "parque", "areia", "pista"]) encher(t);
+    if (k >= 3.5) encher("predio");
+    const tracar = (t, corDaVia, minimo, extra) => {
+      c.strokeStyle = corDaVia;
+      for (const o of visiveis(t)) { c.lineWidth = Math.max(o.w + extra, minimo / k); c.stroke(forma(o, t)); }
+    };
+    for (const [t, zoom, minimo] of VIAS) if (k >= zoom && t !== "rodovia") tracar(t, cor[t] ?? cor.rua, minimo, 0);
+    // A rodovia é uma via clara com a pista dourada no meio, como no jogo.
+    if (k >= 3) tracar("rodovia", cor.rua, 0, 0.16);
+    tracar("rodovia", cor.rodovia, 0.8, -0.02);
+    this.fundo = { tela, x: this.x, y: this.y, k };
   }
   desenharRotulos() {
     const { ctx: c, cor } = this;
     if (this.k > 14) return;
-    c.font = `400 ${this.k < 1.6 ? 13 : 17}px Shrikhand, sans-serif`;
+    c.font = `600 ${this.k < 1.6 ? 13 : 16}px Outfit, sans-serif`;
     c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
-    c.strokeStyle = cor.papel; c.fillStyle = cor.ink; c.lineWidth = 4;
+    c.strokeStyle = cor.halo; c.fillStyle = cor.nome; c.lineWidth = 3.5;
     const usados = [];
     for (const b of this.bairros) {
       const [x, y] = this.naTela(b), m = c.measureText(b.n).width / 2 + 6;

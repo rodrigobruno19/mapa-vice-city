@@ -48,6 +48,7 @@ Isso muda a versão do app. Quem já instalou recebe o aviso **Atualizar** na pr
 
 ```sh
 git clone --depth 1 https://github.com/fbritoferreira/gta6 /tmp/gta6
+python3 -I ferramentas/medir-vias.py /tmp/gta6   # precisa de numpy e Pillow; só se roads.json mudou
 node ferramentas/gerar-dados.mjs /tmp/gta6
 node ferramentas/gerar-sw.mjs
 node --test testes/*.test.mjs

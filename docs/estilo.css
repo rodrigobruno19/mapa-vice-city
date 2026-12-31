@@ -1,8 +1,10 @@
 @font-face{font-family:Outfit;src:url(fontes/outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Shrikhand;src:url(fontes/shrikhand.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light dark;
---mar:light-dark(#7fd3cb,#0a3a44);--raso:light-dark(#a9e3da,#0e4852);--terra:light-dark(#fffbe9,#1a5560);--urbano:light-dark(#ffeeb8,#226470);
---parque:light-dark(#bfe3a4,#1f6b56);--areia:light-dark(#fff3c4,#3d7268);--pista:light-dark(#dfe3da,#3d6f78);--rua:light-dark(#fff,#3f7f89);--rodovia:light-dark(#f4657f,#e0647c);
+/* Mapa: paleta do mapa do jogo, dia e noite */
+--mar:light-dark(#11699a,#0b192f);--raso:light-dark(#2289ad,#0f2039);--margem:light-dark(#4fb0c6,#16294a);--terra:light-dark(#faeed2,#213440);--urbano:light-dark(#eae3f3,#2e3955);
+--parque:light-dark(#d3e6c3,#22443f);--areia:light-dark(#fff6dc,#3a4048);--pista:light-dark(#fff,#7b89a4);--predio:light-dark(#cfc5e8,#3a4666);--trilho:light-dark(#b7a9dc,#4c5878);
+--rua:light-dark(#fff,#7b89a4);--rodovia:light-dark(#f3bd55,#d99a3a);--nome:light-dark(#2a2447,#fff);--halo:light-dark(#ffffffe0,#0b192fd0);
 --sol:#ffc933;--tinta:#073b44;--casca:light-dark(#073b44,#05262d);--papel:light-dark(#fbfcf8,#0a2f38);--papel2:light-dark(#d9efea,#1d4d57);--ink:light-dark(#073b44,#eef8f4);--ink2:light-dark(#3d6169,#a9c8c8);
 --rosa:light-dark(#d11f58,#ff86a5);--sobre-rosa:light-dark(#fff,#2a0615);--linha:light-dark(#d5e3de,#1d4d57);--barra:light-dark(#0c7f86,#7fd3cb);
 --platina:light-dark(#4c6f84,#b9d9ea);--ouro:light-dark(#8a6100,#f2c14b);--prata:light-dark(#55646a,#c5d0d3);--bronze:light-dark(#8f4f22,#eeb088)}
