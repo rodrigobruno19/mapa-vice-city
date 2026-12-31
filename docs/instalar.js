@@ -33,6 +33,8 @@ export function preparar(aoMudar) {
     recarregou = true;
     location.reload();
   });
+  // Guarda o mapa detalhado para uso sem internet, menos para quem ligou a economia de dados.
+  if (!navigator.connection?.saveData) navigator.serviceWorker.ready.then((r) => r.active?.postMessage("guardar-mapa"));
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => {
     const oferecer = () => {
       if (!r.waiting || !navigator.serviceWorker.controller) return;

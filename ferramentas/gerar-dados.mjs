@@ -1,6 +1,5 @@
-// Gera docs/dados/{pontos,mapa,icones}.json a partir de um clone do Open GTA 6 Map (CC BY 4.0).
+// Gera docs/dados/{pontos,icones}.json a partir de um clone do Open GTA 6 Map (CC BY 4.0).
 // Uso: node ferramentas/gerar-dados.mjs <pasta do clone>
-import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -107,82 +106,6 @@ for (const l of ler("locations.json")) {
 for (const id of especiais) if (!pontos.some((p) => p.id === id)) throw new Error(`Ponto especial sumiu da fonte: ${id}`);
 gravarLinhas("pontos.json", pontos);
 
-// Mapa: simplifica (Douglas-Peucker) e guarda em 1/40 de unidade, com deltas.
-const simplificar = (pts, tol) => {
-  if (pts.length < 3) return pts;
-  const manter = new Uint8Array(pts.length);
-  manter[0] = manter[pts.length - 1] = 1;
-  const pilha = [[0, pts.length - 1]];
-  while (pilha.length) {
-    const [a, b] = pilha.pop();
-    const [ax, ay] = pts[a], [bx, by] = pts[b];
-    const dx = bx - ax, dy = by - ay, comp = dx * dx + dy * dy;
-    let pior = 0, k = -1;
-    for (let i = a + 1; i < b; i++) {
-      const [px, py] = pts[i];
-      const t = comp ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / comp)) : 0;
-      const d = Math.hypot(px - ax - t * dx, py - ay - t * dy);
-      if (d > pior) (pior = d), (k = i);
-    }
-    if (pior > tol) (manter[k] = 1), pilha.push([a, k], [k, b]);
-  }
-  return pts.filter((_, i) => manter[i]);
-};
-const compactar = (pts, tol, min) => {
-  const s = simplificar(pts, tol);
-  const r = [];
-  let ax = 0, ay = 0;
-  for (const [x, y] of s) {
-    const qx = Math.round(x * 40), qy = Math.round(y * 40);
-    if (r.length && qx === ax && qy === ay) continue;
-    r.push(qx - ax, qy - ay);
-    ax = qx; ay = qy;
-  }
-  return r.length >= min * 2 ? r : null;
-};
-const formas = [];
-const poligono = (t, aneis, tol) => {
-  const r = aneis.map((a) => compactar(a, tol, 4)).filter(Boolean);
-  if (r.length) formas.push({ t, r });
-};
-for (const p of ler("land.json")) poligono("terra", p, 0.04);
-const nomesSup = { shallow: "raso", park: "parque", urban: "urbano", paved: "pista", sand: "areia", building: "predio" };
-for (const f of ler("surface.json").features)
-  if (nomesSup[f.properties.layer]) poligono(nomesSup[f.properties.layer], f.geometry.coordinates, 0.05);
-for (const f of ler("rails.json").features) {
-  const r = compactar(f.geometry.coordinates, 0.03, 2);
-  if (r) formas.push({ t: "trilho", w: 0.2, r: [r] });
-}
-// Largura real de cada via, medida por medir-vias.py. Faixas coladas inflam a medida, daí o teto por tipo.
-const medidas = JSON.parse(readFileSync(new URL("larguras.json", import.meta.url), "utf8"));
-const vias = readFileSync(join(origem, "public", "data", "roads.json"));
-if (createHash("sha256").update(vias).digest("hex") !== medidas.roads_sha256)
-  throw new Error("roads.json mudou: rode python3 -I ferramentas/medir-vias.py <pasta do clone>");
-const tipos = { highway: ["rodovia", 0.24, 0.45], main: ["avenida", 0.5, 0.8], street: ["rua", 0.27, 0.55], minor: ["estrada", 0.15, 0.3] };
-const classes = [0.12, 0.18, 0.24, 0.32, 0.42, 0.55, 0.7, 0.8];
-// Na fonte, trechos de rodovia sob viadutos viram rabiscos. Só linhas longas e suaves ficam douradas; o resto é via comum.
-const rabisco = (pts) => {
-  const s = simplificar(pts, 0.15);
-  let comp = 0, giro = 0;
-  for (let i = 1; i < s.length; i++) {
-    comp += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
-    if (i > 1) {
-      const a = Math.atan2(s[i][1] - s[i - 1][1], s[i][0] - s[i - 1][0]) - Math.atan2(s[i - 1][1] - s[i - 2][1], s[i - 1][0] - s[i - 2][0]);
-      giro += Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
-    }
-  }
-  return comp < 5 || giro / comp > 0.3;
-};
-JSON.parse(vias).features.forEach((f, i) => {
-  let [t, padrao, teto] = tipos[f.properties.kind];
-  if (t === "rodovia" && rabisco(f.geometry.coordinates)) t = "rua";
-  const larg = Math.min(teto, medidas.larguras[i] || padrao);
-  const w = classes.reduce((a, b) => (Math.abs(b - larg) < Math.abs(a - larg) ? b : a));
-  const r = compactar(f.geometry.coordinates, 0.03, 2);
-  if (r) formas.push({ t, w, r: [r] });
-});
-gravarLinhas("mapa.json", formas);
-
 // Ícones Lucide (ISC), só o miolo do SVG.
 const icones = {
   flamingos: "flamingo", waink: "waink", saltos: "stunt", pontes: "bridge", facas: "knife", basejump: "basejump", cartas: "card",
@@ -196,4 +119,4 @@ gravarLinhas("icones.json", Object.entries(icones).map(([c, f]) => {
   const svg = readFileSync(join(origem, "public", "icons", `${f}.svg`), "utf8");
   return { c, s: svg.slice(svg.indexOf(">", svg.indexOf("<svg")) + 1, svg.lastIndexOf("</svg>")).replace(/\s+/g, " ").trim() };
 }));
-console.log(pontos.length, "pontos", contagem, formas.length, "formas");
+console.log(pontos.length, "pontos", contagem);

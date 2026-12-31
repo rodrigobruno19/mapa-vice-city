@@ -1,4 +1,4 @@
-import { CAMADAS, BAIRROS } from "./camadas.js";
+import { CAMADAS } from "./camadas.js";
 import * as est from "./estado.js";
 import { Mapa } from "./mapa.js";
 import * as inst from "./instalar.js";
@@ -254,7 +254,7 @@ function desenharMetas() {
     blocoInstalar() + `<h3>Seu progresso</h3><p>Salvo ${esc(est.ondeSalva)}. Para levar a outro lugar, copie o código e cole lá.</p>
     <textarea id="codigo" aria-label="Código do progresso" placeholder="Cole aqui um código para trazer o progresso"></textarea>
     <div class="linha"><button type="button" data-b="copiar">Copiar meu código</button><button type="button" data-b="trazer">Trazer do código</button></div>
-    <h3>Sobre</h3><p>Criado por Rodrigo Bruno. Gratuito e sem cadastro.</p><button type="button" data-b="capa">Ver a capa</button><p class="creditos">Dados do mapa: <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> (fbritoferreira e colaboradores), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com cortes, simplificação e ajustes de texto. Nomes dos troféus e pesos do 100%: <a href="https://vicetrip.com.br/guia">Vice Trip</a>. Requisitos conferidos em <a href="https://www.powerpyx.com/gta-6-100-completion-checklist-guide/">PowerPyx</a>, <a href="https://openleonida.com/guides/gta-vi-easiest-trophies-platinum/">Open Leonida</a> e <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-trophy-achievement-list/">GamesRadar</a>. Ícones do mapa e dos carimbos: Lucide (ISC). Fontes: Outfit e Shrikhand (OFL). Projeto de fã, sem vínculo com a Rockstar Games ou a Take-Two.</p>`;
+    <h3>Sobre</h3><p>Criado por Rodrigo Bruno. Gratuito e sem cadastro.</p><button type="button" data-b="capa">Ver a capa</button><p class="creditos">Imagem do mapa: <a href="https://www.rockstargames.com/VI/media">pôster oficial de Leonida</a>, © Rockstar Games, usada sem fins comerciais. Pontos do mapa: <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> (fbritoferreira e colaboradores), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, com cortes e ajustes de texto. Nomes dos troféus e pesos do 100%: <a href="https://vicetrip.com.br/guia">Vice Trip</a>. Requisitos conferidos em <a href="https://www.powerpyx.com/gta-6-100-completion-checklist-guide/">PowerPyx</a>, <a href="https://openleonida.com/guides/gta-vi-easiest-trophies-platinum/">Open Leonida</a> e <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-trophy-achievement-list/">GamesRadar</a>. Ícones do mapa e dos carimbos: Lucide (ISC). Fontes: Outfit e Shrikhand (OFL). Projeto de fã, sem vínculo com a Rockstar Games ou a Take-Two.</p>`;
 }
 $("p-metas").onclick = async (e) => {
   if (cliqueContador(e, metas)) return;
@@ -378,7 +378,7 @@ function desenhar() {
 
 const ler = async (f) => { const r = await fetch("dados/" + f); if (!r.ok) throw new Error(f); return r.json(); };
 inst.preparar(() => desenhar());
-mapa = new Mapa($("tela"), { aoTocar, bairros: BAIRROS });
+mapa = new Mapa($("tela"), { aoTocar });
 try {
   let ics, desenhos;
   [pontos, trofeus, metas, ics, desenhos] = await Promise.all(["pontos.json", "trofeus.json", "metas.json", "icones.json", "carimbos.json"].map(ler));
@@ -389,7 +389,7 @@ try {
   abrir(larga.matches ? "trofeus" : "mapa");
   est.aoMudar(desenhar);
   est.sincronizar().catch(() => {});
-  mapa.carregar(await ler("mapa.json"));
+  await mapa.carregar();
   $("carregando").hidden = true;
   document.fonts?.ready.then(() => mapa.pedir());
 } catch (erro) {

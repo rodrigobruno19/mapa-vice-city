@@ -37,8 +37,3 @@ export const CAMADAS = [
   ["academias", "Academias", "#3f6f7d", "Apoio"],
   ["especiais", "Lugares de troféus", "#d81e64", "Apoio"],
 ].map(([id, n, cor, g]) => ({ id, n, cor, g }));
-
-export const BAIRROS = [
-  ["Vice City", 485, 505], ["Vice Beach", 566, 485], ["Gloriana Key", 533.3, 557], ["Hamlet", 421.4, 610.6], ["Capri", 289.3, 506.8],
-  ["Key Lento", 437, 700.4], ["Watson Bay", 358.9, 619.5], ["Port Gellhorn", 305.8, 379.8], ["Ambrosia", 415.8, 380.8], ["Waning Sands", 503.1, 387.4],
-].map(([n, x, y]) => ({ n, x, y }));
