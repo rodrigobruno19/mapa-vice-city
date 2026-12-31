@@ -8,7 +8,7 @@ import io, shutil, sys
 from pathlib import Path
 from PIL import Image, ImageCms
 
-LADO = 512
+LADO = 1024
 QUADRO = (200, 200, 5568, 7696)  # só a parte de dentro da moldura; docs/mapa.js usa os mesmos números
 QUALIDADE = {8: 90, 4: 90, 2: 88, 1: 86}
 

@@ -1,11 +1,11 @@
 // Mapa em canvas: imagem oficial de Leonida, cortada em blocos, com os pontos por cima. Coordenadas: 0 a 1024 nos dois eixos.
-const LADO = 512;                         // lado de cada bloco, em pixels
+const LADO = 1024;                        // lado de cada bloco, em pixels
 const NIVEIS = [1, 2, 4, 8];              // redução de cada nível; 8 é a base, sempre guardada
 const IMAGEM = { w: 5368, h: 7496 };      // tamanho do nível 1 (QUADRO em ferramentas/gerar-mapa.py)
 // Pixels da imagem por unidade do mapa e posição do canto: ajuste medido pelo Open GTA 6 Map no traçado das ruas.
 const PX = 11.963325, PY = 11.978175;
 const X0 = (200 + 1885.74045) / PX, Y0 = (200 + 1885.01775) / PY;
-const GUARDAR = 140;     // blocos mantidos na memória
+const GUARDAR = 40;      // blocos mantidos na memória
 const MARGEM = 0.25;     // sobra em volta da tela na imagem de fundo
 const PAUSA = 130;       // ms parado até redesenhar o fundo com nitidez total
 const ZOOM_MAX = 32;     // além disso a imagem só borra
